@@ -21,7 +21,7 @@
 
 Program aeroemiss
 
-! This code creates CCAM aerosol emission data using the CMIP5 and CMIP6 datasets
+! This code creates CCAM aerosol emission data using the CMIP datasets
 
 Implicit None
 
@@ -34,6 +34,23 @@ Character*1024 oc_anth,oc_ship,oc_biom
 Character*1024 bc_anth,bc_ship,bc_biom
 Character*1024 volcano,dmsfile,dustfile
 Integer nopts, month, year
+
+! defaults
+month = 0
+year = 0
+topofile = ""
+so2_anth = ""
+so2_ship = ""
+so2_biom = ""
+oc_anth = ""
+oc_ship = ""
+oc_biom = ""
+bc_anth = ""
+bc_ship = ""
+bc_biom = ""
+volcano = ""
+dmsfile = ""
+dustfile = ""
 
 Namelist/aero/ topofile,month,year,so2_anth,so2_ship,so2_biom,oc_anth,  &
                oc_ship,oc_biom,bc_anth,bc_ship,bc_biom,volcano,dmsfile, &

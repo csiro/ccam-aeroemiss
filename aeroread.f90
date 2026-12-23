@@ -46,6 +46,7 @@ real, dimension(sibdim(1),sibdim(2)) :: datatmp
 Real, dimension(sibdim(1),sibdim(2)), intent(in) :: grid,lsdata
 Real, dimension(sibdim(1),sibdim(2),2), intent(in) :: rlld
 Real, dimension(:,:), allocatable :: coverout,tmpout
+real, dimension(:,:), allocatable :: hgrid
 Real, dimension(2,2) :: emlonlat
 real, dimension(:), allocatable :: rlat,dis
 real aglon,aglat,alci,alcj,ssum
@@ -54,7 +55,7 @@ real aa00, aa10, aa01, aa11
 character(len=*), dimension(13), intent(in) :: fname
 character*160, dimension(2) :: varname
 character*3 :: aname
-character(len=5) :: mip_text
+character(len=80) :: mip_text
 logical ltest
 
 dataout = 0.
@@ -83,6 +84,12 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
         cmipmode = 7
       else if ( mip_text == "CMIP6" ) then
         cmipmode = 6
+      else if ( mip_text == "CMIP6Plus" ) then
+        cmipmode = 6
+      else
+        write(6,*) "ERROR: Unknown mip_era ",trim(mip_text)
+        call finishbanner
+        stop -1
       end if
     else
       ! assume CMIP5
@@ -114,13 +121,6 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
         stop
     end select
     arrsize(4,1) = iarchi
-
-!    ! check for sector
-!    cmipmode = 5
-!    ncstatus = nf_inq_varid(ncid,'sector',valident)
-!    if ( ncstatus==nf_noerr ) then
-!      cmipmode = 6
-!    end if
 
     aname='ERR'
     select case(n)
@@ -157,25 +157,33 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
               ncount(4) = 1
               nstart(3) = 1 ! sector=0 (Agriculture)
               ncstatus = nf90_inq_varid(ncid,trim(aname)//'_em_anthro',valident)
+              call check_err(ncstatus,"Cannot find "//trim(aname)//"_em_anthro")
               ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+              call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_anthro")
               where ( tmpout<1.e20)
                 coverout = coverout + tmpout
               end where  
               nstart(3) = 5 ! sector=4 (Residential/Commercial)
               ncstatus = nf90_inq_varid(ncid,trim(aname)//'_em_anthro',valident)
+              call check_err(ncstatus,"Cannot find "//trim(aname)//"_em_anthro")
               ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+              call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_anthro")
               where ( tmpout<1.e20)
                 coverout = coverout + tmpout
               end where  
               nstart(3) = 4 ! sector=3 (Transport)
               ncstatus = nf90_inq_varid(ncid,trim(aname)//'_em_anthro',valident)
+              call check_err(ncstatus,"Cannot find "//trim(aname)//"_em_anthro")
               ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+              call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_anthro")
               where ( tmpout<1.e20)
                 coverout = coverout + tmpout
               end where  
-              nstart(3) = 8 ! sector=7 (Waste)
+              nstart(3) = 7 ! sector=6 (Waste)
               ncstatus = nf90_inq_varid(ncid,trim(aname)//'_em_anthro',valident)
+              call check_err(ncstatus,"Cannot find "//trim(aname)//"_em_anthro")
               ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+              call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_anthro")
               where ( tmpout<1.e20)
                 coverout = coverout + tmpout
               end where  
@@ -219,13 +227,17 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
               ncount(4) = 1
               nstart(3) = 2 ! sector=1 (Energy)
               ncstatus = nf90_inq_varid(ncid,trim(aname)//'_em_anthro',valident)
+              call check_err(ncstatus,"Cannot find "//trim(aname)//"_em_anthro")
               ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+              call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_anthro")
               where ( tmpout<1.e20)
                 coverout = coverout + tmpout
               end where  
               nstart(3) = 3 ! sector=2 (Industry)
               ncstatus = nf90_inq_varid(ncid,trim(aname)//'_em_anthro',valident)
+              call check_err(ncstatus,"Cannot find "//trim(aname)//"_em_anthro")
               ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+              call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_anthro")
               where ( tmpout<1.e20)
                coverout = coverout + tmpout
               end where  
@@ -257,7 +269,9 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
               ncount(4) = 1
               nstart(3) = 8 ! sector=7 (Ship)
               ncstatus = nf90_inq_varid(ncid,trim(aname)//'_em_anthro',valident)
+              call check_err(ncstatus,"Cannot find "//trim(aname)//"_em_anthro")
               ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+              call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_anthro")
               where ( tmpout<1.e20)
                 coverout = coverout + tmpout
               end where  
@@ -285,11 +299,13 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
                 ncount(4) = 1
                 nstart(3) = 3 ! sector=2 (Grassland)
                 ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+                call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_openburning")
               else
                 ncstatus = nf90_inq_varid(ncid,'grassfire',valident)  
                 if ( ncstatus /= nf90_noerr ) then
                   write(6,*) "ERROR: Need to add grassfire to emissions"
-                  stop
+                  call finishbanner
+                  stop -1
                 end if
                 nstart(1) = 1
                 nstart(2) = 1
@@ -298,6 +314,7 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
                 ncount(2) = arrsize(2,2)
                 ncount(3) = 1
                 ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart(1:3),count=ncount(1:3))
+                call check_err(ncstatus,"Cannot read grassfire")
               end if
               where ( tmpout<1.e20)
                 coverout = coverout + tmpout
@@ -326,6 +343,7 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
                 ncount(4) = 1
                 nstart(3) = 2 ! sector=1 (Forest)
                 ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart,count=ncount)
+                call check_err(ncstatus,"Cannot read "//trim(aname)//"_em_openburning")
               else
                 ncstatus = nf90_inq_varid(ncid,'forestfire',valident)
                 if ( ncstatus /= nf90_noerr ) then
@@ -339,6 +357,7 @@ do j = 1,3 ! 1=Anth,2=Shipping,3=Biomass burning
                 ncount(2) = arrsize(2,2)
                 ncount(3) = 1
                 ncstatus = nf90_get_var(ncid,valident,tmpout,start=nstart(1:3),count=ncount(1:3))
+                call check_err(ncstatus,"Cannot read forestfire")
               end if
               where ( tmpout<1.e20)
                 coverout = coverout + tmpout
@@ -456,9 +475,19 @@ allocate(lcmap(arrsize(1,2),arrsize(2,2),2))
 coverout=0.
 countt=0
 
+allocate( hgrid(arrsize(1,2),arrsize(2,2)) )
+hgrid = 0.
+varname(1)='gridbox_area'
+varname(2)='square m'
+Call getmeta(ncid,varname,hgrid,arrsize)
+
 varname(1)='field'
 varname(2)='kg/yr'
 Call getmeta(ncid,varname,coverout,arrsize)
+
+! convert to kg/m2/yr
+coverout(:,:) = coverout(:,:)/hgrid(:,:)
+deallocate( hgrid )
 
 ! bin tracer
 !$OMP PARALLEL DO SCHEDULE(STATIC) DEFAULT(NONE) SHARED(arrsize,emlonlat,sibdim,lcmap) &
@@ -630,21 +659,21 @@ do n=1,3
           xp = (aglon-alon_test_a)/(alon_test_b-alon_test_a)
           xp = max( min( xp, 1. ), 0. )
           ! non-uniform spacing for rlat?
-          dis=(rlat-aglat)**2
-          minpos=minloc(dis)
-          jj=minpos(1)
-          if ( rlat(jj)>aglat ) jj=jj-1
-          if (jj==arrsize(2,2)) jj=jj-1
-          if (jj==0) jj=jj+1
-          alat_test_a=rlat(jj)
-          alat_test_b=rlat(jj+1)
-          yp = (aglat-alat_test_a)/(alat_test_b-alat_test_a)
-          yp = max( min( yp, 1. ), 0. )
-          aa00 = coverout(ii,jj)
-          aa10 = coverout(ii+1,jj) - coverout(ii,jj)
-          aa01 = coverout(ii,jj+1) - coverout(ii,jj)
-          aa11 = coverout(ii+1,jj+1) - coverout(ii+1,jj) - coverout(ii,jj+1) + coverout(ii,jj)
-          dataout(lci,lcj,12+n)=aa00 + aa10*xp + aa01*yp + aa11*xp*yp
+          do jj = 1,arrsize(2,2)-1
+            if ( (rlat(jj)-aglat)*(rlat(jj+1)-aglat)<=0. ) then
+              ! aglat should be between rlat(jj) and rlat(jj+1)
+              alat_test_a=rlat(jj)
+              alat_test_b=rlat(jj+1)
+              yp = (aglat-alat_test_a)/(alat_test_b-alat_test_a)
+              yp = max( min( yp, 1. ), 0. )
+              aa00 = coverout(ii,jj)
+              aa10 = coverout(ii+1,jj) - coverout(ii,jj)
+              aa01 = coverout(ii,jj+1) - coverout(ii,jj)
+              aa11 = coverout(ii+1,jj+1) - coverout(ii+1,jj) - coverout(ii,jj+1) + coverout(ii,jj)
+              dataout(lci,lcj,12+n)=aa00 + aa10*xp + aa01*yp + aa11*xp*yp
+              exit
+            end if
+          end do  
         else
           dataout(lci,lcj,12+n) = 0.  
         end if      
@@ -845,14 +874,14 @@ kdate_r = kdate_rsav
 ncstatus = nf90_get_var(ncid,idvtime,timer,start=(/iarchi/))
 if ( ncstatus /= nf90_noerr ) then
   write(6,*) nf90_strerror(ncstatus)
-  stop
+  call finishbanner
+  stop -1
 end if
 mtimer = nint(timer,8)*1440_8 ! units=days
 call datefix(kdate_r,mtimer,allleap)
 year_r = kdate_r/10000
 year_s = year
 month_s = month
-!iarchi = max(year_s - year_r - 1,0)*12 ! assume 1 value per month
 iarchi = 0
 ! search
 ltest = .true.
@@ -862,16 +891,24 @@ do while ( ltest .and. iarchi<maxarchi )
   ncstatus = nf90_get_var(ncid,idvtime,timer,start=(/iarchi/))
   if ( ncstatus /= nf90_noerr ) then
     write(6,*) nf90_strerror(ncstatus)
-    stop
+    call finishbanner
+    stop -1
   end if
   mtimer = nint(timer,8)*1440_8 ! units=days
   call datefix(kdate_r,mtimer,allleap)
   ltest = (kdate_r/100-year_s*100-month_s)<0
 end do
+write(6,*) "Found iarchi,kdate_r,kdate_s,ltest ",iarchi,kdate_r,year_s*100+month_s,ltest
+if ( kdate_r /= year_s*100+month_s ) then
+  write(6,*) "ERROR: kdate_r does not match kdate_s. Input file might be corrupted?"
+  call finishbanner
+  stop -1
+end if
 if ( ltest ) then
   write(6,*) "ERROR: Search failed with ltest,iarchi = ",ltest,iarchi
   write(6,*) "kdate_r = ",kdate_r
-  stop
+  call finishbanner
+  stop -1 
 end if
 
 return
@@ -894,7 +931,8 @@ iposb = iposa + iposb - 2 ! remove '-'
 read(datestring(iposa:iposb),FMT=*,iostat=ierx) yyyy
 if ( ierx/=0 ) then
   write(6,*) "ERROR reading time units.  Expecting year but found ",datestring(iposa:iposb)
-  stop
+  call finishbanner
+  stop -1
 end if
 
 ! process month
@@ -904,7 +942,8 @@ iposb = iposa + iposb - 2 ! remove '-'
 read(datestring(iposa:iposb),FMT=*,iostat=ierx) mm
 if ( ierx/=0 ) then
   write(6,*) "ERROR reading time units.  Expecting month but found ",datestring(iposa:iposb)
-  stop
+  call finishbanner
+  stop -1
 end if
 
 ! process day
@@ -915,13 +954,15 @@ if ( iposb<iposa ) then
   read(datestring(iposa:),FMT=*,iostat=ierx) dd
   if ( ierx/=0 ) then
     write(6,*) "ERROR reading time units.  Expecting day but found ",datestring(iposa:)
-    stop
+    call finishbanner
+    stop -1
   end if
 else
   read(datestring(iposa:iposb),FMT=*,iostat=ierx) dd
   if ( ierx/=0 ) then
     write(6,*) "ERROR reading time units.  Expecting day but found ",datestring(iposa:iposb)
-    stop
+    call finishbanner
+    stop -1
   end if
 end if
 
@@ -942,11 +983,20 @@ allleap = -1
 select case(calendarstring)
   case("")
     allleap = 1 ! standard
+  case("standard")
+    allleap = 1 ! standard
+  case("gregorian")           ! technically not valid before 1582
+    allleap = 1 ! standard
+  case("proleptic_gregorian") ! gregorian extended before 1582
+    allleap = 1 ! standard    
   case("365_day")
+    allleap = 0 ! 365day
+  case("noleap")
     allleap = 0 ! 365day
   case default
     write(6,*) "ERROR: Unknown calendar = ",trim(calendarstring)
-    stop
+    call finishbanner
+    stop -1
 end select
 
 return
@@ -973,7 +1023,7 @@ iday=int(kdate_r,8)-10000_8*iyr-100_8*imo
 
 call calendar_function(mdays4,kdate_r,allleap)
 mdays(:) = int( mdays4(:) )
-do while ( mtimer_r>minsday*mdays(imo) )
+do while ( mtimer_r >= minsday*mdays(imo) )
   mtimer_r=mtimer_r-minsday*mdays(imo)
   imo=imo+1_8
   if ( imo>12_8 ) then
@@ -993,24 +1043,21 @@ mtimer_r=mod(mtimer_r,minsday)
   
 ! at this point mtimer_r has been reduced to fraction of a day
   
-!mdays_save=mdays(imo)
-!imo=imo+(iday-1_8)/mdays(imo)
-!iday=mod(iday-1_8,mdays_save)+1_8
-!
-!iyr=iyr+(imo-1_8)/12_8
-!imo=mod(imo-1_8,12_8)+1_8
-
 kdate_r=int(iday+100_8*(imo+100_8*iyr),4)
-!mtimer_r = 0.
   
 return
 end subroutine datefix  
     
 subroutine calendar_function(mdays,kdate,leap)
 
+implicit none
+
 integer, dimension(1:12), intent(out) :: mdays
 integer, intent(in) :: kdate, leap
 integer iyr, month
+integer, parameter :: cal_365=0
+integer, parameter :: cal_leap=1
+integer, parameter :: cal_360=2
 
 iyr = kdate/10000
 month = (kdate-10000*iyr)/100
@@ -1025,8 +1072,28 @@ else if ( leap==cal_360 ) then ! 360 day calendar
   mdays=(/30,30,30,30,30,30,30,30,30,30,30,30/)
 else
   write(6,*) "ERROR: Unknown option for leap = ",leap
+  call finishbanner
   stop -1
 end if
 
 return
 end subroutine calendar_function    
+
+subroutine check_err(ncstatus,txt)
+
+use netcdf_m
+
+implicit none
+
+integer, intent(in) :: ncstatus
+character(len=*), intent(in) :: txt
+
+if ( ncstatus/=nf90_noerr ) then
+  write(6,*) txt
+  write(6,*) nf90_strerror(ncstatus)
+  call finishbanner
+  stop -1
+end if
+
+return
+end subroutine check_err
